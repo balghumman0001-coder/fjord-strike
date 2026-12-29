@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Fjord Strike"><meta charset="utf-8"><title>Fjord Strike</title><meta name="description" content="Fly a fighter jet from takeoff to space. A free jet game for phones, played sideways."><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a0f14"><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0f14;overflow:hidden;font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:#e9eef2}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}#hud{position:fixed;inset:0;pointer-events:none}
+#fps{position:fixed;right:10px;bottom:8px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:40}#load{position:fixed;inset:0;background:linear-gradient(#16232e,#0a0f14);display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 9vh 7vw;transition:opacity .9s;z-index:50}#load.gone{opacity:0;pointer-events:none}
+#load h1{font-weight:300;font-size:clamp(36px,6vw,76px);margin:0 0 18px}#track{width:min(420px,70vw);height:3px;background:#ffffff22}#bar{height:3px;width:0;background:#f0b46a;transition:width .4s}#msg{margin-top:12px;color:#a9b7c2}
+#pause{position:fixed;inset:0;display:none;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;padding:0 0 9vh 7vw;background:linear-gradient(90deg,#0a0f14e0,#0a0f1430);z-index:45}#pause.on{display:flex}#pause h1{font-weight:300;font-size:clamp(34px,5vw,60px);margin:0 0 14px}#pause button{min-width:270px;text-align:left}#gfx{position:fixed;inset:0;background:#0a0f14cc;display:none;align-items:center;justify-content:center;z-index:60}#gfx.on{display:flex}#gfx>div{background:#141d25;padding:28px 32px;width:min(460px,92vw);border-radius:6px}#gfx h2{margin:0 0 16px;font-weight:500}
+#qs{display:flex;gap:6px;margin:6px 0 4px}button{font:inherit;color:inherit;background:#22303b;border:0;border-radius:4px;padding:9px 14px;cursor:pointer}button:hover{background:#2e404e}button.on{background:#f0b46a;color:#1a1206}#qs button{flex:1}
+label{display:flex;justify-content:space-between;align-items:center;padding:10px 0}small{color:#8fa0ad;display:block}button:focus-visible,input:focus-visible{outline:2px solid #f0b46a;outline-offset:2px}
+
+html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:-apple-system,system-ui,sans-serif}
+body{position:fixed;left:0;top:0;width:var(--W,100%);height:var(--H,100%);transform-origin:0 0}.turned body{transform:rotate(90deg) translateY(-100%)}
+#load,#pause{padding:0 0 calc(var(--sb,12px) + 26px) calc(var(--sl,14px) + 30px)}#load h1{font-size:46px}#fps{right:50%;bottom:4px}
+#gfx>div{max-height:94%;overflow:auto;touch-action:pan-y;padding:18px 24px}#gfx label{padding:7px 0}#gfx label:has(#fpsc)~div #gquit,#gquit,#p-quit{display:none}#gfx button,#fs button{min-height:44px}input[type=checkbox]{width:24px;height:24px}
+#fs{background:linear-gradient(90deg,#0a0f14f2 0,#0a0f14d0 60%,#0a0f1440)!important;font-family:-apple-system,system-ui,sans-serif!important}
+#fs .in{width:auto!important;right:0;padding:14px calc(var(--sr) + 10px) 20px calc(var(--sl) + 14px)!important;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-content:start}
+#fs h1{font-size:28px!important;margin:4px 0 10px!important;grid-column:1}#fs .go{grid-column:2;grid-row:1;margin:0 0 10px!important}#fs .f{margin:0 0 10px!important}#fs p{min-height:0!important;font-size:13px}#fs .s{flex-wrap:nowrap}#fs .s button{padding:6px 3px;font-size:14px}#fs input[type=range]{height:34px;margin:0}#fs details{grid-column:1/3;margin-top:4px!important}#fs summary{padding:8px 0}#fs dl[hidden]{display:none}#fs .t input{width:24px!important;height:24px!important}#fs .t label{padding:5px 0!important;font-size:14px}
+#qs button{padding:7px 2px;line-height:1.2}#qs small{font-size:11px;color:inherit;opacity:.75}
+</style></head><body><canvas id="gl"></canvas><div id="hud"></div>
+<div id="pause"><h1>Paused</h1><button id="p-go">Resume</button><button id="p-set">Change jet and opponents</button><button id="p-re">Start again</button><button id="p-gfx">Graphics</button><button id="p-quit">Quit game</button></div><div id="gfx"><div><h2>Graphics</h2><div id="qs"></div><small>Suggested for this phone: <b id="tip"></b>. Changing the level reloads the game. <span id="gpu"></span></small><label>Keep it smooth automatically<input type="checkbox" id="auto"></label><label>Motion blur<input type="checkbox" id="mb"></label><label>Show frame rate<input type="checkbox" id="fpsc"></label><label>Brightness<input type="range" id="bri" min=".6" max="1.7" step=".02"></label><pre id="spo" style="margin:4px 0;font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap"></pre><div style="display:flex;justify-content:space-between;margin-top:8px"><button id="gclose">Done</button><button id="spd">Speed check</button><button id="gquit">Quit game</button></div></div></div>
+<template id="cr"><details><summary>Credits</summary><pre style="white-space:pre-wrap;font:13px/1.45 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere">- Elevation: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. Modified.
+- Colour: contains modified Copernicus Sentinel data 2020 (Sentinel-2, 25 July 2020). Free use with this notice.
+- Rock and ground textures: Poly Haven, CC0 (rock_face_03, aerial_rocks_02, aerial_grass_rock, aerial_rocks_01).
+- Engine: three.js, MIT.
+- Regions (Grand Canyon, High Alps, Namib dunes, Mount Fuji, Tuscany, Guilin, Kauai, East Greenland): the same Copernicus DEM GLO-30, and modified Copernicus Sentinel data 2020 to 2023 (Sentinel-2).
+
+# Sea credits
+All code and generated textures are original work for this project. No outside files.
+
+# Cloud credits
+assets/shape128.bin and assets/detail64.bin: noise generated by our own script (see tools/bake.mjs). No outside files.
+
+# Airbase credits
+- Surface photos in pave.webp and wall.webp (brightness only, repacked): aerial_asphalt_01 by Rob Tuytel, clean_asphalt, brushed_concrete by Dario Barresi and Dimitrios Savva, corrugated_iron_02 by Jenelle van Heerden and Sergej Majboroda, concrete_wall_008, leafy_grass by Charlotte Baglioni. Poly Haven, CC0, https://polyhaven.com
+- Layout, buildings, vehicles, landing gear, shaders and physics: made for this game.
+
+# Vegetation credits
+- Leaf and needle photos (foliage.webp, recomposed and regraded) and bark photos (bark_*.webp): from **EZ-Tree** 1.1.0 by Daniel Greenheck, MIT licence, https://github.com/dgreenheck/ez-tree. Its bark sources: Poly Haven bark_brown_02 (CC0), texturecan.com 221 and 588.
+- Rock photos (rock_c, rock_n: mossy_rock; rock_side: rock_boulder_dry), regraded: Poly Haven, CC0, https://polyhaven.com
+- All geometry, shaders, placement and physics: made for this game.
+
+EZ-Tree licence: MIT, Copyright (c) 2024 Daniel Greenheck. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including the rights to use, copy, modify, merge, publish, distribute, sublicense and/or sell copies, subject to this notice being included. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+
+# Credits
+Jet models, textures and code in this folder are original work made for this game.
+
+## Sound recordings
+The files assets/s_*.mp3 are cut, looped, pitched and layered by source/snd.py from these free recordings. The changes were made for this game.
+
+From Freesound, taken as clips from [ESC-50](https://github.com/karolpiczak/ESC-50) (each clip has its own licence, listed in that project's LICENSE file):
+- "Jet over Rosemont Horizon Parking Lot" by Terwelp, [24796](https://freesound.org/people/Terwelp/sounds/24796/), CC BY
+- "Jet Plane 1", "Jet Plane 5", "Jet Plane 6" by cliftonmcarlson, [251959](https://freesound.org/people/cliftonmcarlson/sounds/251959/), [251963](https://freesound.org/people/cliftonmcarlson/sounds/251963/), [251962](https://freesound.org/people/cliftonmcarlson/sounds/251962/), CC BY
+- "20101121.wind.howl.furious.01" by dobroide, [109371](https://freesound.org/people/dobroide/sounds/109371/), CC BY
+- "Fire_Crackles (No Room)" by Krisboruff, [17742](https://freesound.org/people/Krisboruff/sounds/17742/), CC BY
+- "waves breaking over sea wall at crosby" by crosbychris, [213077](https://freesound.org/people/crosbychris/sounds/213077/), CC BY
+- "roaring wind" by klangfabrik (117773), "Fire_Loop" by ReadeOnly (186924), "vacuum" by tpd (263902), "Thunder" by chrscrwfrd18 (156993), "20120720Thunder" by daveincamas (161519), "20120202 Bangkok Thunderstorm" by kijjaz (144891), all CC0
+
+"Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0. Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs. Used for sea, servo, hydraulics, metal hit, glass and creak sounds, edited.
+
+CC0 packs collected in [free-sfx-library](https://github.com/Robj1925/free-sfx-library) (lavender-cc0-sounds): 25 CC0 bang SFX, 100 CC0 metal and wood SFX, 100 CC0 SFX 2, 75 CC0 breaking, falling and hit SFX, 40 CC0 water splash SFX.
+
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/  CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+# Space
+- Earth: NASA Earth Observatory, Blue Marble Next Generation, clouds and night lights (public domain). Coastlines: Natural Earth (public domain).
+- Moon: NASA's Scientific Visualization Studio, CGI Moon Kit (public domain).
+- Sun-lit maps of Mercury, Mars, Jupiter, Saturn, Uranus and Neptune: Solar System Scope, solarsystemscope.com/textures, CC BY 4.0, resized and recoloured.
+- Io, Europa, Ganymede, Callisto, Phobos, Deimos: NASA/JPL, USGS Astrogeology (public domain).
+- Mimas, Enceladus, Tethys, Dione, Rhea, Iapetus, Triton: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Unseen parts filled in.
+- Pluto: NASA/JHUAPL/SwRI. Charon: New Horizons team, NASA, JHUAPL, SwRI, LPI, USGS.
+- Miranda, Ariel, Umbriel, Titania, Oberon: NASA/JPL/USGS, Voyager 2 (public domain). Unseen parts filled in.
+- Saturn's rings: NASA/JPL/Space Science Institute, Cassini (public domain).
+- Stars: Yale Bright Star Catalogue, 5th edition, Hoffleit and Warren.
+- Planet positions: Astronomy Engine by Don Cross, MIT. Several maps came through the packages astraeus, astraeus-data and wakusei-planets, MIT.</pre></details></template><div id="fps"></div><div id="load"><h1>Fjord Strike</h1><div id="track"><div id="bar"></div></div><div id="msg">Loading</div></div><script>window.addEventListener("error",e=>{const m=document.getElementById("msg");if(m&&!window.__ready)m.textContent="Something went wrong: "+(e.message||"a file did not load")})</script><script src="game.js?v=my8sw6ly"></script></body></html>
